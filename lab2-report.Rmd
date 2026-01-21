@@ -1,0 +1,142 @@
+---
+title: "Lab2 - Proteomics Data Analysis And Interpretation"
+author: "Owen Coelho"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 8,
+  fig.height = 6
+)
+```
+
+# Introduction
+This report presents the preprocessing, statistical analysis, and functional interpretation
+of a quantitative rat proteomics dataset comparing NP and SP biological conditions.
+The objective was to identify proteins with significantly different abundance and to
+characterize their biological roles using enrichment and network-based analyses.
+
+# Data Preprocessing and Quality Control (2.4)
+
+## Input data
+The input file combined_protein.tsv contains protein-level intensity measurements
+across six samples
+
+- NP replicates: NP1–NP3
+- SP replicates: SP1–SP3
+
+Only Rattus norvegicus proteins were retained
+
+## Filtering
+The following filters were applied
+
+- Removal of non-rat proteins
+- Removal of common contaminants and decoy-like entries
+
+Removal of proteins with zero or missing intensity across all six samples
+
+```{r , eval=TRUE}
+source("lab2-2.4.R")
+```
+
+## Log2 transformation and normalization
+Protein intensities were log2-transformed to stabilize variance.
+Global median normalization was applied to correct for technical differences
+between samples.
+
+- Plots are generated inside lab2-2.4.R
+
+## Missing value imputation
+Missing values were assumed to be Missing Not At Random (MNAR) due to low abundance.
+A left-censored normal distribution was used for imputation
+(shift = 1.8, scale = 0.3), following Perseus-style proteomics conventions.
+
+## Quality control
+Unsupervised heatmaps and principal component analysis (PCA) were used to assess
+sample clustering and detect potential outliers or batch effects.
+
+- Heatmap and PCA generated in lab2-2.4.R
+
+# Differential Abundance Analysis (2.5)
+
+## Statistical testing
+Differential protein abundance between NP and SP conditions was assessed using the
+limma framework, which fits linear models and applies empirical Bayes moderation.
+
+```{r, eval=TRUE}
+source("lab2-2.5.R")
+```
+
+## Multiple testing correction
+Raw p-values were adjusted using the Benjamini–Hochberg (BH) method to control
+the false discovery rate (FDR).
+
+## Differentially expressed proteins (DEPs)
+Proteins were considered significantly differentially abundant if they met both criteria:
+
+- Adjusted p-value < 0.05
+- |log2 fold change| ≥ 1.5
+
+## Volcano plot
+A volcano plot was used to visualize effect size (log2 fold change) versus statistical
+significance.
+
+- Volcano plots generated in lab2-2.5.R
+
+# Functional and Enrichment Analysis (2.6)
+
+## Gene list preparation
+The list of DEPs and the background proteome (all measured proteins) were extracted
+for downstream enrichment analysis.
+
+```{r, eval=TRUE}
+source("lab2-2.6.R")
+```
+
+- DEP_gene_list.csv — significant proteins
+- Background_gene_list.csv — measured proteome
+
+## Gene Ontology (GO) enrichment
+GO enrichment analysis was performed using ShinyGO with the background proteome
+as the reference set. Enriched Biological Process, Cellular Component, and Molecular
+Function terms revealed key biological themes associated with the NP vs SP comparison.
+
+(Figures and tables from ShinyGO are included as supplementary outputs.)
+
+## Reactome pathway analysis
+DEPs were mapped to curated Reactome pathways to identify altered cellular mechanisms,
+highlighting pathways involved in metabolism, stress response, and cellular organization.
+
+## Protein interaction network analysis
+STRING database analysis revealed functional clustering among DEPs, indicating
+co-regulated protein modules rather than isolated abundance changes.
+
+# Biological Interpretation 
+Integration of differential abundance, GO enrichment, Reactome pathways, and
+protein–protein interaction networks indicates that the SP condition exhibits
+coordinated changes in biologically related protein groups. These results suggest
+system-level alterations rather than random protein fluctuations and provide
+testable hypotheses for future validation.
+
+# Conclusions
+This analysis successfully identified statistically and biologically meaningful
+protein abundance differences between NP and SP conditions. The combined use of
+rigorous preprocessing, limma-based statistics, and functional enrichment analysis
+enabled robust biological interpretation of the proteomics dataset.
+
+# Reproducibility
+All analyses were performed in R using scripted workflows.
+Input files, processed data tables, plots, and result tables are included
+with this submission.
+
+- rmarkdown::render("lab2-report.Rmd")
